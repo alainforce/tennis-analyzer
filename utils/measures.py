@@ -1,3 +1,5 @@
+import numpy as np
+
 def measure_distance(p1, p2):
     # Standard Euclidean distance: sqrt((x2-x1)^2 + (y2-y1)^2)
     return ((p1[0] - p2[0])**2 + (p1[1] - p2[1])**2)**0.5
@@ -32,4 +34,7 @@ def measure_xy_distance(p1,p2):
     return abs(p1[0]-p2[0]), abs(p1[1]-p2[1])
 
 def get_center_of_bbox(bbox):
-    return (int((bbox[0]+bbox[2])/2),int((bbox[1]+bbox[3])/2))
+    x, w, y, h = bbox
+    center_x = (bbox[0] + bbox[1]) / 2
+    center_y = (bbox[2] + bbox[3]) / 2
+    return np.array([center_x, center_y])
