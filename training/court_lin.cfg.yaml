@@ -1,0 +1,10 @@
+path: yolo_dataset  # The folder created by the script
+train: images/train
+val: images/val
+
+# Classes
+names:
+  0: tennis_court
+
+# Keypoints (Matches your JSON structure of 14 points)
+kpt_shape: [14, 3]

@@ -1,0 +1,10 @@
+input_videos/
+output_videos/
+.cv_env/
+__pycache__/
+runs/
+*.pt
+training/data
+training/yolo_dataset
+training/yolo_dataset.zip
+training/tennis-ball-detection-6
