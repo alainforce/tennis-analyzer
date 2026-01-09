@@ -89,7 +89,7 @@ class PlayerTracker:
 
         # 3. Analyze each person
         for track_id, box in player_detections.items():
-            # --- FIX IS HERE: UNPACK AS XYWH ---
+           
             x, w, y, h = box 
             
             # Calculate Centers correctly
