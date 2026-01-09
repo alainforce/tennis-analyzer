@@ -1,63 +1,65 @@
 import pickle
 from ultralytics import YOLO
 import cv2
-
 import numpy as np
+import sys
 
 class PlayerTracker:
     def __init__(self, model_path):
-
         self.player_model = YOLO(model_path)
         self.players_id = []
-        # Initialize other necessary attributes for player tracking
 
-
-    # 1. Load the standard model for human detection
-    # 'yolov8m.pt' is a good balance of speed and accuracy for players
-   
     def detect_frame(self, frame):
-        results = self.player_model.track(frame, persist=True, classes=0)  # classes=0 for 'person'
-        #player dictionnary to hold player info
+        # Tracking avec persistance pour garder les IDs
+        results = self.player_model.track(frame, persist=True, classes=0)
+        
         player_dict = {}
-        boxes = results[0].boxes.xywh.cpu().tolist()
-        track_ids = results[0].boxes.id.int().cpu().tolist()
+        # CORRECTION MAJEURE : Utilisation de xyxy au lieu de xywh
+        # xyxy = [x1, y1, x2, y2] (top-left, bottom-right)
+        if results[0].boxes.id is not None:
+            boxes = results[0].boxes.xyxy.cpu().tolist()
+            track_ids = results[0].boxes.id.int().cpu().tolist()
 
-        for box, track_id in zip(boxes, track_ids):  
-            # Store bounding box with track ID as key
-            player_dict[track_id] = box  
+            for box, track_id in zip(boxes, track_ids):  
+                player_dict[track_id] = box  
 
         return player_dict
-    def detect_frames(self, frames, read_reusable=False, reuse_path=None):
 
+    def detect_frames(self, frames, read_reusable=False, reuse_path=None):
         if read_reusable and reuse_path is not None:
-            # Load precomputed detections from reuse_path
-            # Implement loading logic here
-            with open(reuse_path, 'rb') as f:
-                player_detections = pickle.load(f)
-            print(("Loaded player detections from", reuse_path))
-            return player_detections
+            try:
+                with open(reuse_path, 'rb') as f:
+                    player_detections = pickle.load(f)
+                print(f"Loaded player detections from {reuse_path}")
+                return player_detections
+            except FileNotFoundError:
+                print("Reuse file not found, creating new detections...")
             
         players_detected = []
         for frame in frames:
             players = self.detect_frame(frame)
-            print("Detected players:", players)
             players_detected.append(players)
 
         if reuse_path is not None:
-            # Save detections for future reuse
             with open(reuse_path, 'wb') as f:
                 pickle.dump(players_detected, f)
-        print("ahhhh")
+        
         return players_detected
     
     def detect_only_players(self, court_keypoints, player_detections):
+        """ Filtre pour ne garder que les 2 joueurs sur le terrain """
+        if not player_detections:
+            return []
+            
         player_detections_first_frame = player_detections[0]
         self.players_id = self.choose_players(court_keypoints, player_detections_first_frame)
-        players = []
-        for dict in player_detections:
-            player_dict = {track_id: bbox for track_id, bbox in dict.items() if track_id in self.players_id}
-            players.append(player_dict)
-        return players
+        
+        filtered_players = []
+        for detection_dict in player_detections:
+            # Ne garde que les IDs sélectionnés
+            filtered_dict = {track_id: bbox for track_id, bbox in detection_dict.items() if track_id in self.players_id}
+            filtered_players.append(filtered_dict)
+        return filtered_players
     
     def choose_players(self, court_keypoints, player_detections):
         import numpy as np
@@ -88,11 +90,11 @@ class PlayerTracker:
         # 3. Analyze each person
         for track_id, box in player_detections.items():
             # --- FIX IS HERE: UNPACK AS XYWH ---
-            x, y, w, h = box 
+            x, w, y, h = box 
             
             # Calculate Centers correctly
-            person_center_x = x + (w / 2)
-            person_center_y = y + (h / 2)
+            person_center_x = (x + w) / 2
+            person_center_y = (y + h) / 2
             area = w * h
 
             # Horizontal Filter
@@ -121,17 +123,24 @@ class PlayerTracker:
 
         return chosen_players
 
-    def draw_bboxes(self,video_frames, player_detections):
+    def draw_bboxes(self, video_frames, player_detections):
         output_video_frames = []
         for frame, player_dict in zip(video_frames, player_detections):
-            # Draw Bounding Boxes
             for track_id, bbox in player_dict.items():
                 x1, y1, x2, y2 = bbox
-                cv2.putText(frame, f"Player ID: {track_id}",(int(bbox[0]),int(bbox[1] -10 )),cv2.FONT_HERSHEY_SIMPLEX, 0.9, (0, 0, 255), 2)
+                # Comme on est maintenant en xyxy, le dessin est correct
+                cv2.putText(frame, f"ID: {track_id}", (int(x1), int(y1 - 10)), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (0, 0, 255), 2)
                 cv2.rectangle(frame, (int(x1), int(y1)), (int(x2), int(y2)), (0, 0, 255), 2)
             output_video_frames.append(frame)
         
         return output_video_frames
+    
+    def measure_distance(self, p1, p2):
+        return ((p1[0] - p2[0])**2 + (p1[1] - p2[1])**2)**0.5
 
-
-            
+    def get_center_of_bbox(self, bbox):
+        # Format XYXY : (x1, y1, x2, y2)
+        x1, y1, x2, y2 = bbox
+        center_x = int((x1 + x2) / 2)
+        center_y = int((y1 + y2) / 2)
+        return (center_x, center_y)
