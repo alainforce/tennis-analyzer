@@ -61,68 +61,35 @@ class PlayerTracker:
             filtered_players.append(filtered_dict)
         return filtered_players
     
-    def choose_players(self, court_keypoints, player_detections):
-        import numpy as np
+    def choose_players(self, court_keypoints, player_dict):
+        distances = []
+        # On s'assure que les keypoints sont plats pour l'itération
+        if hasattr(court_keypoints, 'flatten'):
+            court_keypoints_flat = court_keypoints.flatten()
+        else:
+            court_keypoints_flat = np.array(court_keypoints).flatten()
 
-        # 1. Standardize Keypoints
-        if isinstance(court_keypoints, list):
-            if len(court_keypoints) > 0 and isinstance(court_keypoints[0], list):
-                 court_keypoints = np.array(court_keypoints[0])
-            else:
-                 court_keypoints = np.array(court_keypoints)
-        
-        # 2. Calculate Boundaries
-        net_y = np.mean(court_keypoints[:, 1])
-        min_court_x = np.min(court_keypoints[:, 0])
-        max_court_x = np.max(court_keypoints[:, 0])
-        court_width = max_court_x - min_court_x
-        
-        # Margin for horizontal filter
-        margin = court_width * 0.5
-        valid_min_x = min_court_x - margin
-        valid_max_x = max_court_x + margin
+        for track_id, bbox in player_dict.items():
+            player_center = self.get_center_of_bbox(bbox)
+            min_distance = float('inf')
 
-        player_top = None
-        player_bottom = None
-        max_area_top = 0
-        max_area_bottom = 0
-
-        # 3. Analyze each person
-        for track_id, box in player_detections.items():
-           
-            x, w, y, h = box 
+            # Trouver la distance minimale par rapport aux coins du court
+            for i in range(0, len(court_keypoints_flat), 2):
+                if i+1 < len(court_keypoints_flat):
+                    court_point = (court_keypoints_flat[i], court_keypoints_flat[i+1])
+                    dist = self.measure_distance(player_center, court_point)
+                    if dist < min_distance:
+                        min_distance = dist
             
-            # Calculate Centers correctly
-            person_center_x = (x + w) / 2
-            person_center_y = (y + h) / 2
-            area = w * h
-
-            # Horizontal Filter
-            if person_center_x < valid_min_x or person_center_x > valid_max_x:
-                continue
-
-            # Top vs Bottom Logic
-            if person_center_y < net_y:
-                # Top Court
-                if area > max_area_top:
-                    max_area_top = area
-                    player_top = track_id
-            else:
-                # Bottom Court
-                if area > max_area_bottom:
-                    max_area_bottom = area
-                    player_bottom = track_id
-
-        chosen_players = [] 
-        if player_top is not None:
-            chosen_players.append(player_top)
-        if player_bottom is not None:
-            chosen_players.append(player_bottom)
-
-        print("Chosen players:", chosen_players)
-
+            distances.append((track_id, min_distance))
+        
+        # Trier par distance (les plus proches du court)
+        distances.sort(key=lambda x: x[1])
+        
+        # Prendre les 2 premiers
+        chosen_players = [d[0] for d in distances[:2]]
+        print("Chosen players IDs:", chosen_players)
         return chosen_players
-
     def draw_bboxes(self, video_frames, player_detections):
         output_video_frames = []
         for frame, player_dict in zip(video_frames, player_detections):

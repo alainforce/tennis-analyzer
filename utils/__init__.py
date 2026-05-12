@@ -1,5 +1,4 @@
 from .video_utils import read_video, save_video
 from .convesation import convert_pixel_distance_to_meters, convert_meters_to_pixel_distance
 from .measures import measure_distance, get_center_of_bbox,get_closest_keypoint_index, get_foot_position,get_height_of_bbox
-from .player_stats_drawer import draw_player_stats
 from .draw_stats import Visualizer

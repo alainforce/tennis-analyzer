@@ -77,7 +77,7 @@ class PlayerStatsCalculator:
             dist = np.linalg.norm(ball_center - player_center)
             
             # Seuil de distance (en pixels) pour considérer la frappe
-            if dist < min_dist and dist < 300: # Tu peux ajuster 100
+            if dist < min_dist and dist < 500: # Tu peux ajuster 100
                 min_dist = dist
                 closest_id = p_id
 

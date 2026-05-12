@@ -8,7 +8,7 @@ import pandas as pd
 
 def main():
     # 1. Configuration des chemins
-    input_video_path = "input_videos/newout.mp4"
+    input_video_path = "input_videos/ttoutput.mp4"
     output_video_path = "ouput_videos/new_v1_video.avi"
     
     # Modèles (Assure-toi que les fichiers .pt sont bien dans ces dossiers)
@@ -29,10 +29,11 @@ def main():
 
     # 4. Détections
     print("Détection de la balle...")
-    ball_detections = ball_tracker.detect_frames(video_frames, read_reusable=True,reuse_path="reusable/ball_detection.pkl")
+    # we use pickle only in dev mod 
+    ball_detections = ball_tracker.detect_frames(video_frames, read_reusable=False,reuse_path="reusable/ball_detection.pkl")
     
     print("Détection des joueurs...")
-    player_detections = player_tracker.detect_frames(video_frames, read_reusable=True, reuse_path="reusable/player_detection.pkl")
+    player_detections = player_tracker.detect_frames(video_frames, read_reusable=False, reuse_path="reusable/player_detection.pkl")
     
     print("Détection des lignes du court...")
     court_keypoints = []
