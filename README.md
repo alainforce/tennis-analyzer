@@ -49,7 +49,7 @@ This project utilizes several datasets for training its deep learning models:
 
 1. **Clone the repository:**
    ```bash
-   git clone https://github.com/yourusername/tennis-analyzer.git
+   git clone https://github.com/alainforce/tennis-analyzer.git
    cd tennis-analyzer
    ```
 
